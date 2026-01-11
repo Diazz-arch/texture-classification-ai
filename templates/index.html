@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Texture AI</title>
+<style>
+body{
+    background:#0f0f0f;
+    color:white;
+    font-family:Arial;
+    text-align:center;
+}
+.card{
+    background:#1e1e1e;
+    width:420px;
+    margin:auto;
+    padding:25px;
+    border-radius:12px;
+    box-shadow:0 0 20px rgba(0,255,170,0.2);
+}
+button{
+    background:#00ffaa;
+    border:none;
+    padding:12px 20px;
+    font-weight:bold;
+    border-radius:6px;
+    cursor:pointer;
+}
+button:hover{
+    background:#00cc88;
+}
+#preview{
+    margin-top:10px;
+    max-width:200px;
+    border-radius:8px;
+}
+table{
+    margin:auto;
+    margin-top:10px;
+    color:white;
+    border-collapse: collapse;
+}
+td, th{
+    padding:6px 12px;
+    border:1px solid #00ffaa;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Texture Classification AI</h1>
+
+<div class="card">
+    <input type="file" id="file" accept="image/*" onchange="previewImg()">
+    <br><br>
+    <img id="preview"/>
+    <br><br>
+    <button onclick="predict()">Predict</button>
+    <div id="result"></div>
+</div>
+
+<script>
+function previewImg(){
+    let f = document.getElementById("file").files[0];
+    if(!f) return;
+    document.getElementById("preview").src = URL.createObjectURL(f);
+}
+
+async function predict(){
+    let f = document.getElementById("file").files[0];
+    if(!f){
+        alert("Choose an image first");
+        return;
+    }
+
+    let fd = new FormData();
+    fd.append("image", f);
+
+    let res = await fetch("/predict", {
+        method:"POST",
+        body:fd
+    });
+
+    let data = await res.json();
+
+    if(data.error){
+        document.getElementById("result").innerHTML = "Error: " + data.error;
+        return;
+    }
+
+    document.getElementById("result").innerHTML = `
+        <h2>Class: ${data.class}</h2>
+        <h3>Confidence: ${data.confidence}%</h3>
+
+        <table>
+            <tr><th>Feature</th><th>Value</th></tr>
+            <tr><td>Contrast</td><td>${data.glcm.contrast.toFixed(4)}</td></tr>
+            <tr><td>Correlation</td><td>${data.glcm.correlation.toFixed(4)}</td></tr>
+            <tr><td>Energy</td><td>${data.glcm.energy.toFixed(4)}</td></tr>
+            <tr><td>Homogeneity</td><td>${data.glcm.homogeneity.toFixed(4)}</td></tr>
+        </table>
+    `;
+}
+</script>
+
+</body>
+</html>
